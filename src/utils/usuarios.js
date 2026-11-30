@@ -78,3 +78,8 @@ export async function obtenerUsuarioActual() {
 
   return datos ? JSON.parse(datos) : null;
 }
+
+// Cerrar sesión
+export async function cerrarSesion() {
+  await AsyncStorage.removeItem(CLAVE_USUARIO_ACTUAL);
+}

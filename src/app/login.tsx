@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import Alerta from "../components/Alerta";
 
-import { iniciarSesion, guardarUsuarioActual } from "../utils/usuarios";
-import { pedirPermisoNotificaciones, mostrarNotificacion } from "../utils/notificaciones";
+import {iniciarSesion, guardarUsuarioActual } from "../utils/usuarios";
+import { pedirPermisoNotificaciones, mostrarNotificacion} from "../utils/notificaciones";
 
 export default function Login() {
   // Estados de los campos
@@ -101,67 +101,103 @@ export default function Login() {
 
       {/* Encabezado */}
       <View style={styles.header}>
-        <Text style={styles.appName}>Mi Aplicación PWA</Text>
+        <Text style={styles.appName}>
+          Mi Aplicación PWA
+        </Text>
       </View>
+
+      {/* Botón para regresar al inicio */}
+      <Pressable
+        style={styles.backButton}
+        onPress={() => router.replace("/")}
+      >
+        <Text style={styles.backButtonText}>
+          ← Volver al inicio
+        </Text>
+      </Pressable>
 
       {/* Formulario */}
       <View style={styles.content}>
 
-        <Text style={styles.title}>¡Bienvenido de nuevo!</Text>
-
-        <Text style={styles.subtitle}>
-          Ingresa tus datos para continuar.
-        </Text>
-
-        {/* Correo electrónico */}
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Correo electrónico</Text>
-
-          <TextInput
-            style={styles.input}
-            placeholder="ejemplo@correo.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={correo}
-            onChangeText={setCorreo}
-          />
-        </View>
-
-        {/* Contraseña */}
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Contraseña</Text>
-
-          <TextInput
-            style={styles.input}
-            placeholder="Ingresa tu contraseña"
-            secureTextEntry
-            value={contrasena}
-            onChangeText={setContrasena}
-          />
-        </View>
-
-        {/* Botón de inicio de sesión */}
-        <Pressable
-          style={styles.primaryButton}
-          onPress={handleLogin}
-        >
-          <Text style={styles.primaryButtonText}>
-            Iniciar sesión
-          </Text>
-        </Pressable>
-
-        {/* Registro */}
-        <View style={styles.registerContainer}>
-          <Text style={styles.registerText}>
-            ¿No tienes una cuenta?
+        <View style={styles.welcomeCard}>
+          <Text style={styles.welcomeLabel}>
+            INICIO DE SESIÓN
           </Text>
 
-          <Pressable onPress={() => router.push("/registro")}>
-            <Text style={styles.registerLink}> Regístrate</Text>
+          <Text style={styles.title}>
+            ¡Bienvenido de nuevo!
+          </Text>
+
+          <Text style={styles.subtitle}>
+            Ingresa tus datos para continuar.
+          </Text>
+
+          {/* Correo electrónico */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>
+              Correo electrónico
+            </Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder="ejemplo@correo.com"
+              placeholderTextColor="#A89B8C"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={correo}
+              onChangeText={setCorreo}
+            />
+          </View>
+
+          {/* Contraseña */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>
+              Contraseña
+            </Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Ingresa tu contraseña"
+              placeholderTextColor="#A89B8C"
+              secureTextEntry
+              value={contrasena}
+              onChangeText={setContrasena}
+            />
+          </View>
+
+          {/* Botón de inicio de sesión */}
+          <Pressable
+            style={styles.primaryButton}
+            onPress={handleLogin}
+          >
+            <Text style={styles.primaryButtonText}>
+              Iniciar sesión
+            </Text>
           </Pressable>
+
+          {/* Registro */}
+          <View style={styles.registerContainer}>
+            <Text style={styles.registerText}>
+              ¿No tienes una cuenta?
+            </Text>
+
+            <Pressable
+              onPress={() => router.push("/registro")}
+            >
+              <Text style={styles.registerLink}>
+                {" "}Regístrate
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
       </View>
+
+      {/* Pie de página */}
+      <Text style={styles.footer}>
+        Mi Aplicación PWA · 2026
+        Marcela Guadalupe De la Rosa Palomar - 230113
+      </Text>
 
       {/* Alerta personalizada */}
       <Alerta
@@ -179,64 +215,100 @@ export default function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F8FC",
+    backgroundColor: "#F3EDE3",
     paddingHorizontal: 25,
     paddingTop: 55,
+    paddingBottom: 20,
   },
 
+  // Encabezado
   header: {
     alignItems: "center",
     paddingVertical: 15,
   },
 
   appName: {
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: "bold",
-    color: "#292747",
+    color: "#594638",
   },
 
+  // Volver al inicio
+  backButton: {
+    alignSelf: "flex-start",
+    paddingVertical: 10,
+    paddingHorizontal: 5,
+  },
+
+  backButtonText: {
+    color: "#58768C",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+
+  // Formulario
   content: {
     flex: 1,
     justifyContent: "center",
   },
 
+  welcomeCard: {
+    backgroundColor: "#FFFCF7",
+    padding: 25,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E9DFD1",
+  },
+
+  welcomeLabel: {
+    color: "#8B7866",
+    fontSize: 12,
+    fontWeight: "bold",
+    letterSpacing: 2,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+
   title: {
-    color: "#292747",
-    fontSize: 28,
+    color: "#594638",
+    fontSize: 27,
     fontWeight: "bold",
     textAlign: "center",
     marginBottom: 12,
   },
 
   subtitle: {
-    color: "#77768A",
+    color: "#817467",
     fontSize: 15,
     textAlign: "center",
-    marginBottom: 35,
+    marginBottom: 30,
   },
 
+  // Campos
   inputContainer: {
     marginBottom: 20,
   },
 
   label: {
-    color: "#292747",
+    color: "#594638",
     fontSize: 14,
     fontWeight: "bold",
     marginBottom: 9,
   },
 
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F4ED",
     borderWidth: 1,
-    borderColor: "#E0DFEB",
+    borderColor: "#E6DCCB",
     borderRadius: 12,
     padding: 15,
     fontSize: 15,
+    color: "#594638",
   },
 
+  // Botón principal
   primaryButton: {
-    backgroundColor: "#6256D9",
+    backgroundColor: "#58768C",
     padding: 17,
     borderRadius: 14,
     alignItems: "center",
@@ -249,6 +321,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 
+  // Registro
   registerContainer: {
     flexDirection: "row",
     justifyContent: "center",
@@ -256,13 +329,21 @@ const styles = StyleSheet.create({
   },
 
   registerText: {
-    color: "#77768A",
+    color: "#817467",
     fontSize: 14,
   },
 
   registerLink: {
-    color: "#6256D9",
+    color: "#58768C",
     fontSize: 14,
     fontWeight: "bold",
+  },
+
+  // Pie de página
+  footer: {
+    color: "#9A8979",
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 15,
   },
 });

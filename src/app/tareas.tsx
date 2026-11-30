@@ -1,24 +1,12 @@
-
 import { useCallback, useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  FlatList,
-  StyleSheet,
-  Alert,
-} from "react-native";
+import { View, Text, TextInput, Pressable, FlatList, StyleSheet, Alert,} from "react-native";
 import { useFocusEffect, router } from "expo-router";
 
-import {
-  obtenerTareas,
-  agregarTarea,
-  editarTarea,
-  eliminarTarea,
-} from "../utils/tareas";
+import { obtenerTareas, agregarTarea, editarTarea, eliminarTarea,} from "../utils/tareas";
 
 import { obtenerUsuarioActual } from "../utils/usuarios";
+import { mostrarNotificacion } from "../utils/notificaciones";
+import Alerta from "../components/Alerta";
 
 // Estructura de una tarea
 type Tarea = {
@@ -33,6 +21,10 @@ export default function ListaTareas() {
   const [titulo, setTitulo] = useState("");
   const [usuario, setUsuario] = useState<any>(null);
   const [tareaEditando, setTareaEditando] = useState<string | null>(null);
+
+  // Estados para la alerta de eliminación
+  const [alertaVisible, setAlertaVisible] = useState(false);
+  const [tareaPorEliminar, setTareaPorEliminar] = useState<string | null>(null);
 
   // Consultar tareas y usuario actual
   const cargarDatos = async () => {
@@ -106,64 +98,109 @@ export default function ListaTareas() {
     }
   };
 
-  // Eliminar una tarea
+  // Mostrar la alerta de confirmación
   const confirmarEliminacion = (id: string) => {
-    Alert.alert(
-      "Eliminar tarea",
-      "¿Estás seguro de que deseas eliminar esta tarea?",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Eliminar",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await eliminarTarea(id);
-              await cargarDatos();
-            } catch (error) {
-              Alert.alert("Error", "No se pudo eliminar la tarea.");
-            }
-          },
-        },
-      ]
-    );
+    setTareaPorEliminar(id);
+    setAlertaVisible(true);
+  };
+
+  // Ejecutar la eliminación
+  const eliminarTareaSeleccionada = async () => {
+    if (!tareaPorEliminar) return;
+
+    try {
+      await eliminarTarea(tareaPorEliminar);
+      await cargarDatos();
+
+      // Cerrar la alerta
+      setAlertaVisible(false);
+      setTareaPorEliminar(null);
+
+      // Mostrar notificación de éxito
+      await mostrarNotificacion(
+        "Tarea eliminada",
+        "La tarea se eliminó correctamente."
+      );
+
+    } catch (error) {
+      setAlertaVisible(false);
+      setTareaPorEliminar(null);
+
+      Alert.alert(
+        "Error",
+        "No se pudo eliminar la tarea."
+      );
+    }
   };
 
   return (
     <View style={styles.container}>
+      {/* Encabezado */}
+      <Text style={styles.appName}>Mi Aplicación PWA</Text>
+
       <Text style={styles.title}>Mis tareas</Text>
 
       <Text style={styles.subtitle}>
-        Bienvenido, {usuario?.nombre || "Usuario"}
+        ¡Hola, {usuario?.nombre || "Usuario"}!
+        {"\n"}
+        Organiza tus actividades del día.
       </Text>
 
-      {/* Campo para escribir una tarea */}
-      <TextInput
-        style={styles.input}
-        placeholder="Escribe una tarea..."
-        value={titulo}
-        onChangeText={setTitulo}
-      />
-
-      {/* Botón para agregar o editar */}
-      <Pressable
-        style={styles.primaryButton}
-        onPress={guardarTarea}
-      >
-        <Text style={styles.buttonText}>
-          {tareaEditando ? "Guardar cambios" : "Agregar tarea"}
+      {/* Formulario para agregar o editar */}
+      <View style={styles.formCard}>
+        <Text style={styles.sectionTitle}>
+          {tareaEditando ? "Editar tarea" : "Nueva tarea"}
         </Text>
-      </Pressable>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Escribe una tarea..."
+          placeholderTextColor="#A99B8B"
+          value={titulo}
+          onChangeText={setTitulo}
+        />
+
+        <Pressable
+          style={styles.primaryButton}
+          onPress={guardarTarea}
+        >
+          <Text style={styles.buttonText}>
+            {tareaEditando ? "Guardar cambios" : "Agregar tarea"}
+          </Text>
+        </Pressable>
+
+        {tareaEditando && (
+          <Pressable
+            style={styles.cancelButton}
+            onPress={() => {
+              setTitulo("");
+              setTareaEditando(null);
+            }}
+          >
+            <Text style={styles.cancelButtonText}>
+              Cancelar edición
+            </Text>
+          </Pressable>
+        )}
+      </View>
+
+      {/* Encabezado de la lista */}
+      <Text style={styles.listTitle}>
+        Mis actividades ({tareas.length})
+      </Text>
 
       {/* Lista de tareas */}
       <FlatList
         style={styles.list}
         data={tareas}
         keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <Text style={styles.emptyText}>
-            Todavía no tienes tareas registradas.
-          </Text>
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>
+              Todavía no tienes tareas registradas.
+            </Text>
+          </View>
         }
         renderItem={({ item }) => (
           <View style={styles.taskCard}>
@@ -181,17 +218,28 @@ export default function ListaTareas() {
                 {item.titulo}
               </Text>
 
-              <Text style={styles.status}>
+              <Text
+                style={[
+                  styles.status,
+                  item.completada
+                    ? styles.completedStatus
+                    : styles.pendingStatus,
+                ]}
+              >
                 {item.completada ? "Completada" : "Pendiente"}
               </Text>
             </Pressable>
 
             <View style={styles.actions}>
-              <Pressable onPress={() => prepararEdicion(item)}>
+              <Pressable
+                style={styles.editAction}
+                onPress={() => prepararEdicion(item)}
+              >
                 <Text style={styles.editButton}>Editar</Text>
               </Pressable>
 
               <Pressable
+                style={styles.deleteAction}
                 onPress={() => confirmarEliminacion(item.id)}
               >
                 <Text style={styles.deleteButton}>Eliminar</Text>
@@ -206,8 +254,28 @@ export default function ListaTareas() {
         style={styles.backButton}
         onPress={() => router.back()}
       >
-        <Text style={styles.buttonText}>Regresar</Text>
+        <Text style={styles.buttonText}>← Regresar</Text>
       </Pressable>
+
+      {/* Alerta personalizada para confirmar eliminación */}
+      <Alerta
+        visible={alertaVisible}
+        titulo="Eliminar tarea"
+        mensaje="¿Estás segura de que deseas eliminar esta tarea?"
+        tipo="advertencia"
+        confirmacion={true}
+        onCerrar={() => {
+          setAlertaVisible(false);
+          setTareaPorEliminar(null);
+        }}
+        onConfirmar={eliminarTareaSeleccionada}
+      />
+
+      {/* Pie de página */}
+            <Text style={styles.footer}>
+              Mi Aplicación PWA · 2026
+              Marcela Guadalupe De la Rosa Palomar - 230113
+            </Text>
     </View>
   );
 }
@@ -215,91 +283,210 @@ export default function ListaTareas() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F8FC",
-    padding: 20,
-    paddingTop: 55,
+    backgroundColor: "#F3EDE3",
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 15,
   },
+
+  appName: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#594638",
+    textAlign: "center",
+    marginBottom: 18,
+  },
+
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#292747",
+    color: "#594638",
     textAlign: "center",
   },
+
   subtitle: {
-    fontSize: 15,
-    color: "#77768A",
+    fontSize: 14,
+    color: "#817467",
     textAlign: "center",
-    marginVertical: 15,
+    marginVertical: 12,
+    lineHeight: 21,
   },
-  input: {
-    backgroundColor: "#FFFFFF",
+
+  formCard: {
+    backgroundColor: "#FFFCF7",
+    padding: 18,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E0DFEB",
-    borderRadius: 12,
-    padding: 15,
+    borderColor: "#E6DCCB",
+    marginTop: 8,
+  },
+
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "bold",
+    color: "#594638",
     marginBottom: 12,
   },
+
+  input: {
+    backgroundColor: "#F8F4ED",
+    borderWidth: 1,
+    borderColor: "#E6DCCB",
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 12,
+    fontSize: 15,
+    color: "#594638",
+  },
+
   primaryButton: {
-    backgroundColor: "#6256D9",
-    padding: 15,
+    backgroundColor: "#58768C",
+    padding: 14,
     borderRadius: 12,
     alignItems: "center",
   },
+
   buttonText: {
     color: "#FFFFFF",
     fontWeight: "bold",
     fontSize: 15,
   },
+
+  cancelButton: {
+    padding: 12,
+    alignItems: "center",
+    marginTop: 5,
+  },
+
+  cancelButtonText: {
+    color: "#817467",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+
+  listTitle: {
+    color: "#594638",
+    fontSize: 18,
+    fontWeight: "bold",
+    marginTop: 22,
+    marginBottom: 10,
+  },
+
   list: {
-    marginTop: 20,
+    flex: 1,
   },
+
   taskCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFFCF7",
     padding: 15,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 12,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: "#E6DCCB",
   },
+
   taskInfo: {
     marginBottom: 12,
   },
+
   taskTitle: {
     fontSize: 16,
-    color: "#292747",
+    color: "#594638",
     fontWeight: "bold",
   },
+
   completedTask: {
     textDecorationLine: "line-through",
-    color: "#999999",
+    color: "#A99B8B",
   },
+
   status: {
-    color: "#77768A",
     fontSize: 13,
-    marginTop: 5,
+    marginTop: 6,
+    fontWeight: "bold",
   },
+
+  pendingStatus: {
+    color: "#58768C",
+  },
+
+  completedStatus: {
+    color: "#64866D",
+  },
+
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 20,
+    gap: 12,
   },
+
+  editAction: {
+    backgroundColor: "#E6DCCB",
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: 9,
+  },
+
   editButton: {
-    color: "#6256D9",
+    color: "#594638",
     fontWeight: "bold",
   },
+
+  deleteAction: {
+    backgroundColor: "#F3E4DF",
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: 9,
+  },
+
   deleteButton: {
-    color: "#D94343",
+    color: "#B65D50",
     fontWeight: "bold",
   },
+
+  emptyCard: {
+    backgroundColor: "#FFFCF7",
+    padding: 25,
+    borderRadius: 15,
+    alignItems: "center",
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "#E6DCCB",
+  },
+
+  emptyIcon: {
+    fontSize: 30,
+    color: "#58768C",
+    marginBottom: 10,
+  },
+
   emptyText: {
     textAlign: "center",
-    color: "#77768A",
-    marginTop: 30,
+    color: "#594638",
+    fontWeight: "bold",
+    fontSize: 15,
   },
+
+  emptySubtitle: {
+    textAlign: "center",
+    color: "#817467",
+    fontSize: 13,
+    marginTop: 6,
+  },
+
   backButton: {
-    backgroundColor: "#555555",
-    padding: 15,
+    backgroundColor: "#8B7866",
+    padding: 14,
     borderRadius: 12,
     alignItems: "center",
     marginTop: 12,
+  },
+  
+  // Pie de página
+  footer: {
+    color: "#9A8979",
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 30,
   },
 });
