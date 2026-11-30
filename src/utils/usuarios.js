@@ -1,4 +1,3 @@
-
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Clave para identificar los datos guardados
@@ -59,4 +58,23 @@ export async function iniciarSesion(correo, contrasena) {
   }
 
   return usuario;
+}
+
+
+// Clave para identificar al usuario que inició sesión
+const CLAVE_USUARIO_ACTUAL = "usuarioActual";
+
+// Guardar el usuario que inició sesión
+export async function guardarUsuarioActual(usuario) {
+  await AsyncStorage.setItem(
+    CLAVE_USUARIO_ACTUAL,
+    JSON.stringify(usuario)
+  );
+}
+
+// Obtener el usuario que inició sesión
+export async function obtenerUsuarioActual() {
+  const datos = await AsyncStorage.getItem(CLAVE_USUARIO_ACTUAL);
+
+  return datos ? JSON.parse(datos) : null;
 }

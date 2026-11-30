@@ -15,13 +15,20 @@ export default function Index() {
           BIENVENIDO
         </Text>
 
-        <Text style={styles.subtitle}>
-          Has iniciado Sesión
-        </Text>
+        <Pressable
+          onPress={() => router.push("/lista")}
+        >
+          <Text>Ver usuarios registrados</Text>
+        </Pressable>
 
-        <Text style={styles.subtitle}>
-          Estas en la página de inicio
-        </Text>
+        <Pressable
+          style={styles.primaryButton}
+          onPress={() => router.push("/tareas")}
+        >
+          <Text style={styles.primaryButtonText}>
+            Mis tareas
+          </Text>
+        </Pressable>
       </View>
     </View>
   );

@@ -1,8 +1,10 @@
 import { Text, View, StyleSheet, TextInput, Pressable } from "react-native";
 import { router } from "expo-router";
 import { useState } from "react";
-import { iniciarSesion } from "../utils/usuarios";
+
 import Alerta from "../components/Alerta";
+
+import { iniciarSesion, guardarUsuarioActual } from "../utils/usuarios";
 import { pedirPermisoNotificaciones, mostrarNotificacion } from "../utils/notificaciones";
 
 export default function Login() {
@@ -62,6 +64,9 @@ export default function Login() {
       // Validar los datos del usuario
       const usuario = await iniciarSesion(correo, contrasena);
 
+      // Guardar quién inició sesión
+      await guardarUsuarioActual(usuario);
+
       // Solicitar permiso para mostrar notificaciones
       const permiso = await pedirPermisoNotificaciones();
 
@@ -72,13 +77,6 @@ export default function Login() {
         );
       }
 
-      // Mostrar alerta centrada
-      mostrarAlerta(
-        "¡Inicio de sesión exitoso!",
-        `¡Bienvenido, ${usuario.nombre}!`,
-        "exito",
-        true
-      );
       // Mostrar alerta de éxito
       mostrarAlerta(
         "¡Inicio de sesión exitoso!",
