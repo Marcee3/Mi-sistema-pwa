@@ -2,42 +2,101 @@ import { Text, View, StyleSheet, TextInput, Pressable } from "react-native";
 import { router } from "expo-router";
 import { useState } from "react";
 import { iniciarSesion } from "../utils/usuarios";
+import Alerta from "../components/Alerta";
+import { pedirPermisoNotificaciones, mostrarNotificacion } from "../utils/notificaciones";
 
 export default function Login() {
   // Estados de los campos
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
 
-  // Estado para mostrar mensajes
-  const [mensaje, setMensaje] = useState("");
+  // Estados de la alerta personalizada
+  const [alertaVisible, setAlertaVisible] = useState(false);
+  const [tituloAlerta, setTituloAlerta] = useState("");
+  const [mensajeAlerta, setMensajeAlerta] = useState("");
+  const [tipoAlerta, setTipoAlerta] = useState<
+    "exito" | "error" | "info" | "advertencia"
+  >("info");
+
+  // Indica si debemos ir al Dashboard al cerrar la alerta
+  const [redirigirDashboard, setRedirigirDashboard] = useState(false);
+
+  // Función para mostrar una alerta
+  const mostrarAlerta = (
+    titulo: string,
+    mensaje: string,
+    tipo: "exito" | "error" | "info" | "advertencia",
+    redirigir = false
+  ) => {
+    setTituloAlerta(titulo);
+    setMensajeAlerta(mensaje);
+    setTipoAlerta(tipo);
+    setRedirigirDashboard(redirigir);
+    setAlertaVisible(true);
+  };
+
+  // Cerrar alerta
+  const cerrarAlerta = () => {
+    setAlertaVisible(false);
+
+    // Redirigir al Dashboard si el inicio de sesión fue correcto
+    if (redirigirDashboard) {
+      setRedirigirDashboard(false);
+      router.replace("/dashboard");
+    }
+  };
 
   // Iniciar sesión
   const handleLogin = async () => {
-  try {
-    if (!correo.trim() || !contrasena) {
-      setMensaje("Ingresa tu correo y contraseña.");
-      return;
+    try {
+      // Validar campos vacíos
+      if (!correo.trim() || !contrasena) {
+        mostrarAlerta(
+          "Campos incompletos",
+          "Ingresa tu correo y contraseña.",
+          "advertencia"
+        );
+        return;
+      }
+
+      // Validar los datos del usuario
+      const usuario = await iniciarSesion(correo, contrasena);
+
+      // Solicitar permiso para mostrar notificaciones
+      const permiso = await pedirPermisoNotificaciones();
+
+      if (permiso) {
+        await mostrarNotificacion(
+          "Mi Aplicación PWA",
+          `¡Bienvenido, ${usuario.nombre}! Has iniciado sesión correctamente.`
+        );
+      }
+
+      // Mostrar alerta centrada
+      mostrarAlerta(
+        "¡Inicio de sesión exitoso!",
+        `¡Bienvenido, ${usuario.nombre}!`,
+        "exito",
+        true
+      );
+      // Mostrar alerta de éxito
+      mostrarAlerta(
+        "¡Inicio de sesión exitoso!",
+        `¡Bienvenido, ${usuario.nombre}!`,
+        "exito",
+        true
+      );
+
+    } catch (error) {
+      mostrarAlerta(
+        "Error al iniciar sesión",
+        error instanceof Error
+          ? error.message
+          : "Ocurrió un error al iniciar sesión.",
+        "error"
+      );
     }
-
-    // Validar los datos
-    const usuario = await iniciarSesion(correo, contrasena);
-
-    // Mostrar mensaje de éxito
-    setMensaje(`¡Sesión iniciada correctamente! Bienvenido, ${usuario.nombre}.`);
-
-    // Esperar un momento antes de ir al Dashboard
-    setTimeout(() => {
-      router.replace("/dashboard");
-    }, 2000);
-
-  } catch (error) {
-    setMensaje(
-      error instanceof Error
-        ? error.message
-        : "Ocurrió un error al iniciar sesión."
-    );
-  }
-};
+  };
 
   return (
     <View style={styles.container}>
@@ -93,13 +152,6 @@ export default function Login() {
           </Text>
         </Pressable>
 
-        {/* Mensaje de validación */}
-        {mensaje !== "" && (
-          <Text style={styles.mensaje}>
-            {mensaje}
-          </Text>
-        )}
-
         {/* Registro */}
         <View style={styles.registerContainer}>
           <Text style={styles.registerText}>
@@ -112,6 +164,16 @@ export default function Login() {
         </View>
 
       </View>
+
+      {/* Alerta personalizada */}
+      <Alerta
+        visible={alertaVisible}
+        titulo={tituloAlerta}
+        mensaje={mensajeAlerta}
+        tipo={tipoAlerta}
+        onCerrar={cerrarAlerta}
+      />
+
     </View>
   );
 }
@@ -188,17 +250,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
   },
-
-  mensaje: {
-  backgroundColor: "#E8E5FF",
-  color: "#6256D9",
-  fontSize: 14,
-  fontWeight: "bold",
-  textAlign: "center",
-  padding: 15,
-  borderRadius: 12,
-  marginTop: 18,
-},
 
   registerContainer: {
     flexDirection: "row",
